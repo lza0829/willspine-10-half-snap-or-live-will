@@ -51,6 +51,13 @@ export function formatResult(data) {
     skip.add("收条");
   }
 
+  if (data.起抄钉 != null) lines.push(`起抄钉：${data.起抄钉 || "未抄"}`);
+  if (data.现钉 != null) lines.push(`现钉：${data.现钉 || "未抄"}`);
+  if (data.现规钉 != null) lines.push(`已存规钉旁读：${data.现规钉}`);
+  if (data.跟钉口径 != null) lines.push(`半投跟钉：${data.跟钉口径}`);
+  if (data.跟钉 != null) lines.push(`收口跟钉：${data.跟钉}`);
+  if (data.跟的取值 != null) lines.push(`跟的取值：${data.跟的取值}`);
+
   if (data.id != null && data.client_id != null) {
     lines.push(`会话 ${data.id} · ${data.client_id} · ${data.state}`);
   } else if (data.id != null && data.topic != null && data.payload != null) {
@@ -59,9 +66,9 @@ export function formatResult(data) {
     lines.push(`半投 ${data.id} · ${data.target} · ${data.state}`);
   } else if (data.id != null && data.projection != null) {
     lines.push(`投影 ${data.id} · ${data.kind} · ${data.projection}`);
-  } else if (data.id != null && data.ttl_sec != null) {
+  } else if ((data.id != null || data.device_id != null) && data.ttl_sec != null) {
     lines.push(
-      `规钉已存 · TTL ${data.ttl_sec}秒 · 自动投递 ${data.auto_fire} · 重连作废 ${data.void_on_reconnect} · 冻结 ${data.freeze}`
+      `规钉已存 · TTL ${data.ttl_sec}秒 · 自动投递 ${data.auto_fire} · 重连作废 ${data.void_on_reconnect} · 冻结 ${data.freeze} · 半投跟钉 ${data.half_follow ?? "-"}`
     );
   }
 

@@ -43,16 +43,27 @@ class PolicyIn(BaseModel):
     自动投递: str | None = None
     重连作废: str | None = None
     冻结: str | None = None
+    半投跟钉: str | None = None
 
 
 class HalfStartIn(BaseModel):
-    会话ID: int
+    会话ID: int | None = None
     种类: str = "投递"
+    投递ID: int | None = None
 
 
 class HalfFinishIn(BaseModel):
     半投ID: int
     成功: bool = True
+    现钉: str | None = None
+
+
+class HalfReciteIn(BaseModel):
+    半投ID: int
+
+
+class HalfAbandonIn(BaseModel):
+    半投ID: int
 
 
 class VerifyIn(BaseModel):
@@ -122,33 +133,45 @@ def reconnect(body: ReconnectIn):
 
 
 @router.get("/规钉页")
-def policy_get():
-    return S.get_policy()
+def policy_get(端ID: int = 1):
+    return S.get_policy(端ID)
 
 
 @router.post("/规钉页")
-def policy_set(body: PolicyIn):
+def policy_set(body: PolicyIn, 端ID: int = 1):
     return S.set_policy(
+        端ID,
         ttl_sec=body.TTL秒,
         auto_fire=body.自动投递,
         void_on_reconnect=body.重连作废,
         freeze=body.冻结,
+        half_follow=body.半投跟钉,
     )
 
 
 @router.get("/半投途")
 def half_list(端ID: int | None = None):
-    return {"列表": S.list_inflight(端ID)}
+    return {"列表": S.list_inflight_view(端ID)}
 
 
 @router.post("/半投途/起")
 def half_start(body: HalfStartIn):
-    return S.half_start(body.会话ID, body.种类)
+    return S.half_start(body.会话ID, body.种类, body.投递ID)
+
+
+@router.post("/半投途/抄现钉")
+def half_recite(body: HalfReciteIn):
+    return S.half_recite(body.半投ID)
 
 
 @router.post("/半投途/收")
 def half_finish(body: HalfFinishIn):
-    return S.half_finish(body.半投ID, body.成功)
+    return S.half_finish(body.半投ID, body.成功, body.现钉)
+
+
+@router.post("/半投途/弃")
+def half_abandon(body: HalfAbandonIn):
+    return S.half_abandon(body.半投ID)
 
 
 @router.get("/事件读")

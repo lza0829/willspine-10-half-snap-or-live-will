@@ -78,7 +78,16 @@ def init_schema(conn: sqlite3.Connection) -> None:
           ttl_sec INTEGER NOT NULL,
           auto_fire TEXT NOT NULL DEFAULT '是',
           void_on_reconnect TEXT NOT NULL DEFAULT '否',
-          freeze TEXT NOT NULL DEFAULT '否'
+          freeze TEXT NOT NULL DEFAULT '否',
+          half_follow TEXT NOT NULL DEFAULT '跟起抄快照'
+        );
+        CREATE TABLE IF NOT EXISTS device_policy (
+          device_id INTEGER PRIMARY KEY,
+          ttl_sec INTEGER NOT NULL DEFAULT 300,
+          auto_fire TEXT NOT NULL DEFAULT '是',
+          void_on_reconnect TEXT NOT NULL DEFAULT '否',
+          freeze TEXT NOT NULL DEFAULT '否',
+          half_follow TEXT NOT NULL DEFAULT '跟起抄快照'
         );
         CREATE TABLE IF NOT EXISTS inflight (
           id INTEGER PRIMARY KEY,
@@ -87,6 +96,14 @@ def init_schema(conn: sqlite3.Connection) -> None:
           target TEXT NOT NULL,
           state TEXT NOT NULL,
           policy_snap TEXT NOT NULL DEFAULT '',
+          device_id INTEGER NOT NULL DEFAULT 1,
+          snap_auto TEXT NOT NULL DEFAULT '',
+          live_auto TEXT NOT NULL DEFAULT '',
+          follow_mode TEXT NOT NULL DEFAULT '',
+          followed TEXT NOT NULL DEFAULT '',
+          result_auto TEXT NOT NULL DEFAULT '',
+          receipt_id INTEGER,
+          updated_at TEXT NOT NULL DEFAULT '',
           at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS events (
@@ -105,3 +122,35 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    _migrate(conn)
+
+
+# 旧库升级：CREATE IF NOT EXISTS 不会补列，这里按需补齐半投跟钉相关列。
+_MIGRATIONS = {
+    "policy": [
+        ("half_follow", "TEXT NOT NULL DEFAULT '跟起抄快照'"),
+    ],
+    "inflight": [
+        ("device_id", "INTEGER NOT NULL DEFAULT 1"),
+        ("snap_auto", "TEXT NOT NULL DEFAULT ''"),
+        ("live_auto", "TEXT NOT NULL DEFAULT ''"),
+        ("follow_mode", "TEXT NOT NULL DEFAULT ''"),
+        ("followed", "TEXT NOT NULL DEFAULT ''"),
+        ("result_auto", "TEXT NOT NULL DEFAULT ''"),
+        ("receipt_id", "INTEGER"),
+        ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+    ],
+    "receipts": [
+        ("follow_mode", "TEXT NOT NULL DEFAULT ''"),
+        ("auto_fire", "TEXT NOT NULL DEFAULT ''"),
+        ("inflight_id", "INTEGER"),
+    ],
+}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, cols in _MIGRATIONS.items():
+        existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        for name, decl in cols:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")

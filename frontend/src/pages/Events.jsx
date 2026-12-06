@@ -9,7 +9,7 @@ export default function Events() {
   return (
     <div>
       <h1>事件读</h1>
-      <p className="lead">附着、离线、投递、重连、规钉变更等流水，便于旁读主链。</p>
+      <p className="lead">附着、离线、投递、重连、规钉变更、半投起抄/抄现钉/收口等流水。半投收口事件会写明跟的是起抄还是现钉。</p>
       <div className="row">
         <label>端ID<input type="number" value={did} onChange={(e) => setDid(+e.target.value || 1)} /></label>
         <button className="secondary" onClick={load}>刷新</button>

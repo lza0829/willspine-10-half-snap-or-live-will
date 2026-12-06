@@ -17,14 +17,23 @@ export default function Deliveries() {
     setMsg(formatResult(await api.voidD({ 投递ID: tid, 原因: "人工作废" })));
     await load();
   };
+  const halfStart = async () => {
+    const r = await api.halfStart({ 投递ID: tid, 种类: "投递" });
+    setMsg(
+      (r.id ? `已起半投 ${r.id} · 起抄钉 ${r.起抄钉} · 现钉 ${r.现钉 || "未抄"}\n` : "") +
+        formatResult(r)
+    );
+    await load();
+  };
   return (
     <div>
       <h1>投递廊</h1>
-      <p className="lead">异常断开触发的遗言投递队列。可冲成已投，也可作废。</p>
+      <p className="lead">异常断开触发的遗言投递队列。可整趟冲成已投、可作废，也可起半投把一单拆成半截流；半投进行中的投递不能整冲，须回半投途收口或放弃。</p>
       <div className="row">
         <label>端ID<input type="number" value={did} onChange={(e) => setDid(+e.target.value || 1)} /></label>
         <label>投递ID<input type="number" value={tid} onChange={(e) => setTid(+e.target.value || 1)} /></label>
         <button onClick={flush}>冲投</button>
+        <button onClick={halfStart}>起半投</button>
         <button className="secondary" onClick={voidD}>作废</button>
         <button className="secondary" onClick={load}>刷新</button>
       </div>
